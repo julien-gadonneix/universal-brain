@@ -462,10 +462,10 @@ class MarkSiblingTest(MarkTestStimuli):
       (contained events, the ``window`` around each for :class:`PretrainSpans`).
     - With ``participants=False``, the sibling shows the same stimuli to other persons: a
       split within participants marks the ``trigger`` events of every participant here
-      whose ``key`` value is that of a test trigger there, without ``window``: these
-      recordings are not NeuralBench's test data. With a split by participant, the test
-      triggers are those of its test participants, and ``key`` must be set. ``stems``
-      compares the key values by file stem.
+      whose ``key_here`` value (default: ``key``'s column) is that of a test trigger
+      there, without ``window``: these recordings are not NeuralBench's test data. With a
+      split by participant, the test triggers are those of its test participants, and
+      ``key`` must be set. ``stems`` compares the key values by file stem.
     """
 
     study: str
@@ -476,6 +476,7 @@ class MarkSiblingTest(MarkTestStimuli):
     numeric_ids: bool = False
     key: str | None = None
     participants: bool = True
+    key_here: str | None = None
     stems: bool = False
     study_version: str | None = None
 
@@ -567,13 +568,14 @@ class MarkSiblingTest(MarkTestStimuli):
             values = {_key_value(value, self.stems) for value in test[key].dropna()}
             persons = set(_participants(events.subject, self.numeric_ids))
             units = {(sid, value) for sid in persons for value in values}
-        if key not in events.columns:
-            raise ValueError(f"Sibling {self.study}: no {key!r} column here")
+        column = self.key_here or key
+        if column not in events.columns:
+            raise ValueError(f"Sibling {self.study}: no {column!r} column here")
         options = {name: getattr(self, name) for name in _MARK_OPTIONS}
         if not self.participants:
             options["window"] = None
         split = UnitSplit(
-            column=key,
+            column=column,
             units=tuple(sorted(units)),
             numeric_ids=self.numeric_ids,
             stems=self.stems,
